@@ -8,9 +8,8 @@ import { WatchButton } from "./watchlist";
 
 export function Avatar({ pool }: { pool: Pool }) {
   const [failedImage, setFailedImage] = useState<string>();
-  return <span className={`avatar violet`} aria-hidden="true">{pool.image && pool.image !== failedImage
-    ? <img src={pool.image} alt="" loading="lazy" referrerPolicy="no-referrer" onError={() => setFailedImage(pool.image)} />
-    : pool.symbol.slice(0, 2).toUpperCase()}</span>;
+  return <span className={`avatar violet`} aria-hidden="true">{pool.symbol.slice(0, 2).toUpperCase()}{pool.image && pool.image !== failedImage
+    && <img src={pool.image} alt="" loading="lazy" referrerPolicy="no-referrer" onError={() => setFailedImage(pool.image)} />}</span>;
 }
 export function Score({ value }: { value: number | null }) {
   return value === null ? <span className="muted">—</span> : <span className={`score ${value >= 80 ? "high" : value >= 60 ? "medium" : "low"}`}><ShieldCheck size={13} />{Math.round(value)}</span>;

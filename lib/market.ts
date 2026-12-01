@@ -28,10 +28,17 @@ export interface Feed { pools: Pool[]; more: boolean; updated: number; limited?:
 export interface Holder { rank: number; address: string; label: string | null; percentage: number | null }
 export interface Token { pool: Pool; week: number | null; scoreParts: Record<string, number>; distribution: (number | null)[]; holders: Holder[]; categories: string[]; description?: string }
 
-export const usd = (value: number | null, compact = false) => value === null ? "—" : new Intl.NumberFormat("en-US", {
-  style: "currency", currency: "USD", notation: compact ? "compact" : "standard",
-  maximumFractionDigits: compact ? 1 : value > 0 && value < 0.01 ? 10 : 2,
-}).format(value);
+export function usd(value: number | null, compact = false) {
+  if (value === null) return "—";
+  if (compact) {
+    const units = [[1e12, "T"], [1e9, "B"], [1e6, "M"], [1e3, "K"]] as const;
+    const unit = units.find(([divisor]) => Math.abs(value) >= divisor);
+    if (unit) return `$${(value / unit[0]).toFixed(1).replace(/\.0$/, "")}${unit[1]}`;
+  }
+  return new Intl.NumberFormat("en-US", {
+    style: "currency", currency: "USD", maximumFractionDigits: value > 0 && value < 0.01 ? 10 : 2,
+  }).format(value);
+}
 export const percent = (value: number | null, signed = false) => value === null ? "—" : `${signed && value > 0 ? "+" : ""}${value.toFixed(signed ? 2 : 1)}%`;
 export const changeClass = (value: number | null) => value === null || value === 0 ? "" : value > 0 ? "positive" : "negative";
 export const ageLabel = (created: number | null, now: number) => {
