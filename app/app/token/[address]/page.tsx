@@ -1,3 +1,4 @@
+import { Suspense } from "react";
 import Link from "next/link";
 import { notFound, unstable_rethrow } from "next/navigation";
 import { ArrowLeft, ArrowUpRight, CircleAlert, ShieldCheck, Users } from "lucide-react";
@@ -5,6 +6,7 @@ import { getCandles, getToken } from "@/lib/coingecko";
 import { ageLabel, changeClass, isAddress, percent, riskFlags, shorten, usd, type Candle } from "@/lib/market";
 import { Avatar } from "@/components/pool-table";
 import { PriceChart } from "@/components/price-chart";
+import { RecentTrades, TradesPanel } from "@/components/recent-trades";
 import { WatchButton } from "@/components/watchlist";
 
 const groups = ["Top 10", "11–20", "21–40", "Rest"];
@@ -20,7 +22,7 @@ export default async function TokenPage({ params }: { params: Promise<{ address:
     [token, candles] = await Promise.all([getToken(address), getCandles(address, "5m").catch(() => undefined)]);
   } catch (error) {
     unstable_rethrow(error);
-    return <div className="subpage"><Link className="back" href="/"><ArrowLeft size={16} /> Back to discovery</Link>
+    return <div className="subpage"><Link className="back" href="/app/markets"><ArrowLeft size={16} /> Back to markets</Link>
       <div className="panel empty"><CircleAlert size={25} /><h1>Token data unavailable</h1><p>Check the live feed connection and try again.</p></div></div>;
   }
   if (!token) notFound();
@@ -31,7 +33,7 @@ export default async function TokenPage({ params }: { params: Promise<{ address:
     ["Price", usd(pool.price)], ["FDV", usd(pool.fdv, true)], ["Liquidity", usd(pool.liquidity, true)], ["24h volume", usd(pool.volume, true)],
   ];
   return <div className="subpage token-page">
-    <Link className="back" href="/"><ArrowLeft size={16} /> Back to discovery</Link>
+    <Link className="back" href="/app/markets"><ArrowLeft size={16} /> Back to markets</Link>
     <section className="panel token-overview">
       <div className="token-top"><div className="identity"><Avatar pool={pool} /><div><h1>{pool.name}</h1>
         <p>{pool.symbol} <span>·</span> {shorten(address)} {categories.slice(0, 2).map(category => <span className="dex" key={category}>{category}</span>)}</p></div></div>
@@ -74,5 +76,8 @@ export default async function TokenPage({ params }: { params: Promise<{ address:
         </div>
       </section>
     </div>
+    <Suspense fallback={<TradesPanel><p className="muted" role="status">Loading recent trades…</p></TradesPanel>}>
+      <RecentTrades address={address} />
+    </Suspense>
   </div>;
 }

@@ -24,7 +24,7 @@ export interface Pool {
 }
 export interface Filters { age: string; minLiquidity: string; maxLiquidity: string; volume: string; score: string; holders: string }
 export const emptyFilters: Filters = { age: "", minLiquidity: "", maxLiquidity: "", volume: "", score: "", holders: "" };
-export interface Feed { pools: Pool[]; more: boolean; updated: number; limited?: boolean; error?: string }
+export interface Feed { pools: Pool[]; more: boolean; updated: number; limited?: boolean; error?: string; proofs?: Record<string, string> }
 export interface Holder { rank: number; address: string; label: string | null; percentage: number | null }
 export interface Token { pool: Pool; week: number | null; scoreParts: Record<string, number>; distribution: (number | null)[]; holders: Holder[]; categories: string[]; description?: string }
 
@@ -33,7 +33,7 @@ export function usd(value: number | null, compact = false) {
   if (compact) {
     const units = [[1e12, "T"], [1e9, "B"], [1e6, "M"], [1e3, "K"]] as const;
     const unit = units.find(([divisor]) => Math.abs(value) >= divisor);
-    if (unit) return `$${(value / unit[0]).toFixed(1).replace(/\.0$/, "")}${unit[1]}`;
+    if (unit) return `${value < 0 ? "-" : ""}$${(Math.abs(value) / unit[0]).toFixed(1).replace(/\.0$/, "")}${unit[1]}`;
   }
   return new Intl.NumberFormat("en-US", {
     style: "currency", currency: "USD", maximumFractionDigits: value > 0 && value < 0.01 ? 10 : 2,
@@ -48,7 +48,7 @@ export const ageLabel = (created: number | null, now: number) => {
   if (minutes < 60) return `${minutes}m`;
   return minutes < 1440 ? `${Math.floor(minutes / 60)}h ${minutes % 60}m` : `${Math.floor(minutes / 1440)}d`;
 };
-export const tokenHref = (pool: Pool) => `/token/${pool.address}`;
+export const tokenHref = (pool: Pick<Pool, "address">) => `/app/token/${pool.address}`;
 export const shorten = (s: string) => `${s.slice(0, 5)}…${s.slice(-4)}`;
 export const isAddress = (s: string) => /^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(s);
 export function riskFlags(pool: Pool, now: number) {

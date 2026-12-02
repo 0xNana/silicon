@@ -1,9 +1,28 @@
-node_modules/
-.next/
-out/
+# Dependencies and build output
+/node_modules/
+/.next/
+/out/
+/dist/
+/coverage/
+/next-env.d.ts
 *.tsbuildinfo
-next-env.d.ts
+
+# Credentials and local deployment settings
 .env*
-!env.example
-.vercel/
-.vercel
+!/.env.example
+*.pem
+*.key
+/.aws/
+/.vercel/
+
+# Local agent and editor files
+/.agents/
+/.codex/
+/.idea/
+/.vscode/
+.DS_Store
+Thumbs.db
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*

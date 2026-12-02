@@ -1,4 +1,7 @@
 import "server-only";
+import { poolEvidence } from "./proof-brief";
+import { signProof } from "./proof-signing";
+import type { FeedOptions } from "./market-workspace";
 import { emptyFilters, isAddress, selectPools, type Candle, type Feed, type Filters, type Holder, type Interval, type Pool, type Sort, type Tab, type Token } from "./market";
 
 type Numeric = string | number | null;
@@ -71,7 +74,7 @@ const fields: Partial<Record<keyof Filters, string>> = {
 };
 const sorting = { newest: "pool_created_at_desc", volume: "h24_volume_usd_desc", liquidity: "reserve_in_usd_desc", change: "h24_price_change_percentage_desc" };
 
-export function feedOptions(params: URLSearchParams) {
+export function feedOptions(params: URLSearchParams): FeedOptions {
   const requestedTab = params.get("tab");
   const tab: Tab = requestedTab === "hot" || requestedTab === "trending" ? requestedTab : "new";
   const requestedSort = params.get("sort");
@@ -86,7 +89,7 @@ export function feedOptions(params: URLSearchParams) {
   return { tab, sort, page, filters };
 }
 
-export async function getFeed({ tab, sort, page, filters }: ReturnType<typeof feedOptions>): Promise<Feed> {
+export async function getFeed({ tab, sort, page, filters }: FeedOptions, includeProofs = false): Promise<Feed> {
   const updated = Date.now();
   if (!key()) return { pools: [], more: false, updated, error: "Set COINGECKO_API_KEY to connect the live feed." };
   try {
@@ -112,8 +115,14 @@ export async function getFeed({ tab, sort, page, filters }: ReturnType<typeof fe
       pool.score ??= number(info?.gt_score);
       pool.concentration ??= number(info?.holders?.distribution_percentage?.top_10);
     }
-    return { pools: selectPools(pools, filters, sort, tab, updated), more: response.data.length >= 20 && page < 10,
-      updated, limited: results.some(result => result.status === "rejected") };
+    const checkedAt = Date.now();
+    const selected = selectPools(pools, filters, sort, tab, checkedAt);
+    const proofs = includeProofs ? Object.fromEntries(selected.flatMap(pool => {
+      const proof = signProof(poolEvidence(pool, checkedAt));
+      return proof ? [[pool.id, proof]] : [];
+    })) : undefined;
+    return { pools: selected, more: response.data.length >= 20 && page < 10, updated: checkedAt, proofs,
+      limited: results.some(result => result.status === "rejected") };
   } catch (error) {
     const status = error instanceof GeckoError ? error.status : null;
     const message = status === 429 ? "CoinGecko’s rate limit was reached. Try again shortly."
@@ -172,4 +181,32 @@ export async function getCandles(address: string, interval: Interval, limit = 96
   const response = await gecko<ResponseData<Resource<{ ohlcv_list: Candle[] }>>>(
     `${network}/tokens/${address}/ohlcv/${frame}`, { aggregate: interval === "5m" ? "5" : "1", limit: String(limit), include_empty_intervals: "true", currency: "usd" });
   return response.data.attributes.ohlcv_list.filter(row => row.length === 6 && row.every(Number.isFinite)).sort((a, b) => a[0] - b[0]);
+}
+
+type TradeAttributes = {
+  tx_from_address?: string;
+  block_timestamp?: string;
+  pool_dex?: string;
+  from_token_address?: string;
+  to_token_address?: string;
+  volume_in_usd?: Numeric;
+  is_anomalous?: boolean;
+};
+
+export async function getRecentTrades(address: string) {
+  if (!key()) throw new Error("CoinGecko is not configured");
+  if (!isAddress(address)) return [];
+  const response = await gecko<ResponseData<Resource<TradeAttributes>[]>>(`${network}/tokens/${address}/trades`, {}, 30);
+  return response.data.flatMap(({ id, attributes: trade }) => {
+    const time = Date.parse(trade.block_timestamp ?? "");
+    if (!Number.isFinite(time) || trade.is_anomalous) return [];
+    const side = trade.to_token_address === address ? "Buy" : trade.from_token_address === address ? "Sell" : null;
+    if (!side) return [];
+    return [{
+      id, time, side,
+      wallet: trade.tx_from_address && isAddress(trade.tx_from_address) ? trade.tx_from_address : null,
+      venue: trade.pool_dex?.replaceAll("_", " ") || "—",
+      usd: number(trade.volume_in_usd),
+    }];
+  }).sort((a, b) => b.time - a.time).slice(0, 10);
 }

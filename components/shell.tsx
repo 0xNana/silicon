@@ -2,24 +2,31 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { ArrowUpRight, Compass, Star } from "lucide-react";
+import { ArrowDownRight, LayoutGrid, ScanLine, Star } from "lucide-react";
+import { Brand } from "./brand";
+import { useWatchlist } from "./watchlist";
 
-export function Mark() { return <span className="brand-mark" aria-hidden="true"><i /><i /><i /></span>; }
-export function Solana() { return <span className="solana-mark" aria-hidden="true"><i /><i /><i /></span>; }
-export function Header() {
+const destination = [
+  { href: "/app", label: "Research", icon: ScanLine },
+  { href: "/app/markets", label: "Markets", icon: LayoutGrid },
+  { href: "/app/watchlist", label: "Watchlist", icon: Star },
+] as const;
+
+export function AppSidebar() {
   const path = usePathname();
-  const saved = path === "/watchlist";
-  return <header className="site-header"><div className="header-inner">
-    <Link href="/" className="brand" aria-label="Silicon home"><Mark />silicon<span>.</span></Link>
+  const count = useWatchlist().length;
+  return <header className="app-sidebar">
+    <Brand />
     <nav aria-label="Main navigation">
-      <Link href="/" aria-current={path === "/" ? "page" : undefined} className={!saved ? "active" : ""}><Compass size={16} /> Discover</Link>
-      <Link href="/watchlist" aria-current={saved ? "page" : undefined} className={saved ? "active" : ""}><Star size={16} /> Watchlist</Link>
+      {destination.map(({ href, label, icon: Icon }) => {
+        const exact = path === href;
+        const active = exact || (href === "/app" && path === "/app/brief")
+          || (href === "/app/markets" && path.startsWith("/app/token/"));
+        return <Link href={href} key={href} aria-current={exact ? "page" : undefined} className={active ? "active" : ""}>
+          <Icon size={18} aria-hidden="true" /><span>{label}</span>{href === "/app/watchlist" && count > 0 && <small aria-label={`${count} saved`}>{count}</small>}
+        </Link>;
+      })}
     </nav>
-    <div className="network-badge"><Solana /> <span>Solana</span></div>
-  </div></header>;
-}
-export function Footer() {
-  return <footer className="site-footer"><div><Link href="/" className="footer-brand"><Mark /> Silicon</Link><span>Solana discovery terminal</span></div>
-    <a href="https://www.coingecko.com/en/api" target="_blank" rel="noreferrer">Data by Coingecko API <ArrowUpRight size={13} /></a>
-  </footer>;
+    <a className="sidebar-source" href="#data-source">Data source <ArrowDownRight size={14} aria-hidden="true" /></a>
+  </header>;
 }

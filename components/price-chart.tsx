@@ -34,19 +34,19 @@ export function PriceChart({ address, initial }: { address: string; initial?: Ca
     if (!element || !candles?.length) return;
     const chart = createChart(element, {
       autoSize: true, height: 340,
-      layout: { background: { type: ColorType.Solid, color: "#121219" }, textColor: "#a09db2", attributionLogo: true },
-      grid: { vertLines: { color: "#1f1e2a" }, horzLines: { color: "#242332" } },
-      rightPriceScale: { borderColor: "#292836", scaleMargins: { top: .12, bottom: .26 } },
-      timeScale: { borderColor: "#292836", timeVisible: true },
+      layout: { background: { type: ColorType.Solid, color: "#151210" }, textColor: "#b9aa97", attributionLogo: true },
+      grid: { vertLines: { color: "#252018" }, horzLines: { color: "#2d261e" } },
+      rightPriceScale: { borderColor: "#44382a", scaleMargins: { top: .12, bottom: .26 } },
+      timeScale: { borderColor: "#44382a", timeVisible: true },
     });
     const series = chart.addSeries(CandlestickSeries, {
-      upColor: "#b9f46d", downColor: "#fc8095", borderVisible: false, wickUpColor: "#b9f46d", wickDownColor: "#fc8095",
+      upColor: "#b0dea0", downColor: "#fc8095", borderVisible: false, wickUpColor: "#b0dea0", wickDownColor: "#fc8095",
       priceFormat: { type: "custom", minMove: 1e-12, formatter: (value: number) => usd(value) },
     });
     const volume = chart.addSeries(HistogramSeries, { priceScaleId: "", priceFormat: { type: "volume" }, priceLineVisible: false, lastValueVisible: false });
     volume.priceScale().applyOptions({ scaleMargins: { top: .82, bottom: 0 } });
     series.setData(candles.map(([time, open, high, low, close]) => ({ time: time as UTCTimestamp, open, high, low, close })));
-    volume.setData(candles.map(([time, open, , , close, value]) => ({ time: time as UTCTimestamp, value, color: close >= open ? "#688946" : "#824653" })));
+    volume.setData(candles.map(([time, open, , , close, value]) => ({ time: time as UTCTimestamp, value, color: close >= open ? "#688753" : "#824653" })));
     const timeToCandle = new Map(candles.map(candle => [candle[0], candle]));
     chart.subscribeCrosshairMove(({ time }) => setHovered(typeof time === "number" ? timeToCandle.get(time) : undefined));
     chart.timeScale().fitContent();
